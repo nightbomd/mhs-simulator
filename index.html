@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>MHS • School Map Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#16283e;color:white;font:600 14px Arial,sans-serif;overflow:hidden;user-select:none;touch-action:none}
+canvas{display:block;width:100vw;height:100dvh;cursor:grab}
+header,nav,#start,#tips,#pad,#run{position:fixed;display:flex;align-items:center}
+header,button,#tips,#pad{background:#0b2039ed;border:1px solid #fff3;border-radius:14px;box-shadow:0 4px 18px #091d3726;color:white}
+header{top:22px;left:22px;padding:12px 19px 12px 14px;gap:14px;pointer-events:none}strong{font:1000 36px Georgia;color:#ffd16b;-webkit-text-stroke:1px #fff1c8}
+small{display:block;font-size:10px;letter-spacing:2px;color:#ffd16b;margin-bottom:4px}
+nav{right:22px;top:22px;align-items:stretch;flex-direction:column;gap:6px}
+button{font:inherit;cursor:pointer;padding:13px 18px;text-align:left}button:hover,button:focus-visible{background:#244971}
+#menu{display:grid;gap:4px}#menu button{font-size:13px}#menu[hidden],.walking #start,.walking #tips,.walking nav{display:none}
+#start,#tips{left:50%;transform:translateX(-50%);white-space:nowrap}
+#start{bottom:92px;background:#ffd36c;color:#102544;font-size:16px;padding:16px 26px;gap:12px;border-radius:30px}
+#start:hover{background:#ffe29a}#tips{bottom:26px;padding:12px 20px;gap:10px;font-size:12px;font-weight:400}
+b{font-size:11px;letter-spacing:1px;background:#ffffff20;padding:4px 6px;border-radius:5px}
+#dot{position:fixed;top:50%;left:50%;width:5px;height:5px;background:white;box-shadow:0 0 3px #000;border-radius:50%;pointer-events:none}
+#pad,#run{display:none}
+@media(pointer:coarse),(max-width:650px){header{left:8px;top:8px;padding:7px;gap:7px;font-size:12px}strong{font-size:25px}small{font-size:8px}nav{right:8px;top:8px}button{padding:10px}#tips,#start{display:none}#pad,#run{display:flex;bottom:25px;border-radius:50%}#pad{left:22px;width:112px;height:112px;justify-content:center;background:#10254460}#stick{width:46px;height:46px;background:#ffffffbf;border-radius:50%}#run{right:20px;width:66px;height:66px;justify-content:center}}
+</style>
+<canvas id="view" aria-label="First person campus walkthrough"></canvas>
+<header><strong>M</strong><div><small id="place">MAIN ENTRANCE</small>Marlboro High School</div></header>
+<nav><button id="edit">Edit interior · B</button><button id="toggle">⌖ &nbsp; Locations &nbsp;⌄</button><button id="music">♫ Music</button><div id="menu" hidden></div></nav>
+<div id="dot"></div><button id="start">Click to explore <span>→</span></button>
+<div id="tips"><b>W A S D</b> Move <b>Mouse</b> Look <b>Shift</b> Run <b>Esc</b> Release</div>
+<div id="pad"><div id="stick"></div></div><button id="run">Run</button>
+<style>
+#editor{position:fixed;inset:0;z-index:5;background:#eff3f7;color:#132d49;padding:16px 3vw;overflow:auto;touch-action:pan-y}
+#editor[hidden]{display:none}
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 auto 10px;max-width:1200px}
+.bar button,nav button{padding:10px 13px;border-radius:9px;font-size:13px}
+.bar button{background:white;color:#203a54;border:1px solid #ccd6df;box-shadow:none}
+.bar button:hover,.bar button.active{background:#153656;color:white}
+button.primary{background:#ffd36c;color:#122a46}
+#plan{width:min(94vw,1200px,calc((100dvh - 210px)*1.6667));height:auto;min-width:550px;margin:auto;touch-action:none;cursor:crosshair;box-shadow:0 5px 20px #14284518}
+h2{margin:0 auto 0 0;font-size:20px}
+#note{font-weight:400;line-height:1.5}
+#status{color:#136856;font-size:12px;margin-left:auto}
+#scroll{overflow:auto;touch-action:pan-x}
+#edit{background:#ffd36c;color:#102544}
+@media(max-width:650px){nav{top:62px}#editor{touch-action:auto}.bar button{padding:8px}#scroll{padding-bottom:30px}}
+
+#scroll{max-width:1200px;margin:auto}
+#plan{width:100%;height:max(340px,calc(100dvh - 268px));min-width:0;border-radius:10px}
+select{max-width:180px;padding:9px;border:1px solid #ccd6df;border-radius:9px;color:#193855;font:inherit}
+#tools button{padding:8px 11px}#scale{min-width:46px;text-align:center}
+#pos{margin-left:auto;font-size:12px}
+#use{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);background:#ffd36c;color:#142b43}
+dialog{color:#153456;background:#f5f8fc;border:0;border-radius:17px;box-shadow:0 15px 60px #16283e55;padding:22px;width:min(425px,92vw)}
+dialog::backdrop{background:#0b20395e}
+dialog input,dialog select{display:block;width:100%;max-width:100%;border-radius:8px;border:1px solid #abbccf;padding:12px;font:16px Arial;margin:14px 0;user-select:text}
+dialog p{font:14px/1.45 Arial}dialog button{padding:10px 12px}
+dialog .bar{margin:0}#removeName{color:#9b3531;margin-right:auto}
+#projects{background:#12395e;color:white}
+#editor .bar button[hidden]{display:none}
+</style>
+<style>
+#player{position:fixed;bottom:14px;right:14px;background:#102544;padding:10px;border-radius:12px;max-width:96vw;z-index:3}
+#player iframe{display:block;width:min(356px,86vw);height:201px;border:0}
+#player a{color:#ffdb80}#player button{padding:6px;margin-left:12px}
+#player div{display:flex;justify-content:space-between;align-items:center;padding-top:5px}
+#menu{max-height:50vh;overflow:auto}
+#use{z-index:2}
+</style>
+<div id="player" hidden><div id="regionText"></div><iframe id="yt" title="Background music" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><div><a id="ytLink" href="https://www.youtube.com/watch?v=Qu5GIMiRKiw&amp;t=1s" rel="noopener" target="_blank">Open on YouTube ↗</a><button id="stopMusic">Stop &amp; close</button></div></div>
+<style>
+#job{position:fixed;left:22px;top:108px;background:#0c223aec;color:white;padding:12px 16px;border-left:4px solid #ffd36c;border-radius:8px;max-width:280px;line-height:1.5;pointer-events:none;font-size:13px}
+#job small{margin-bottom:3px}#talk img{float:left;width:82px;height:86px;object-fit:cover;border-radius:12px;margin:0 14px 10px 0}
+#talk .bar{clear:both}#talk p{min-height:66px}#trackForm label{display:block}#trackForm input{margin:4px 0 9px;padding:7px;font-size:14px}#tracks{max-height:90vh;overflow:auto}
+#trackError{color:#a04121}#regionText{padding:5px 0;font-size:13px;color:#ffcf6c}
+@media(max-width:650px){#job{top:63px;left:7px;width:50%;padding:6px;font-size:11px}#player{bottom:150px}}
+</style>
+<div id="job" hidden><small id="jobTitle"></small><span id="objective"></span></div>
+<dialog id="talk"><img src="assets/joe.png" alt="Joe Bartolozzi"><small style="color:#80551c">QUEST · SOUND CHECK</small><h2>Joe Bartolozzi</h2><p id="speech"></p><div class="bar"><button id="later">Close</button><button class="primary" id="accept">Accept quest</button></div></dialog>
+<dialog id="tracks"><form id="trackForm"><h2>Music regions</h2><p>Paste a YouTube video link or ID. Empty regions inherit the main track. Select Music in the simulator to play.</p><div id="trackInputs"></div><p id="trackError"></p><button type="button" id="resetTracks">Reset music to edit.js</button><button type="button" id="trackCancel">Cancel</button> <button class="primary">Save tracks</button></form></dialog>
+<section id="editor">
+<div class="bar"><h2>School map studio</h2><button id="tracksBtn">Music regions</button><button id="projects">Save / Open</button><button id="outside" class="primary">Load Simulator</button><button id="load">Import map</button><input hidden id="file" type="file" accept=".json,.html"><button id="png">Floor PNG ↓</button><button id="save">Export JSON ↓</button><button class="primary" id="visit">Auditorium</button><button id="walk">Walk inside →</button></div>
+<div class="bar"><button id="first">Floor 1</button><button id="second">Floor 2</button>
+<label><input type="checkbox" id="ghost"> Trace other floor</label>
+<select id="wings" aria-label="Jump to wing"></select>
+<span id="pos"></span><button id="minus">−</button><span id="scale"></span><button id="plus">+</button><button id="fit">Fit drawing</button><button id="all">Full grid</button></div>
+<div class="bar" id="tools"></div>
+<div class="bar"><span id="note"></span><span id="status"></span></div>
+<div id="scroll"><canvas id="plan" width="1600" height="960"></canvas></div>
+<div class="bar" style="margin-top:12px"><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="blank">Clear floor</button><button id="newMap">New map</button><button id="sample">Reset to saved layout</button><span style="margin-left:auto">240 × 160 m per floor · 1 square = 1 m · Approximate sketch</span></div>
+</section><button hidden id="use">E · Change floor</button>
+<style>
+#finish{width:min(540px,94vw);max-height:92dvh;overflow:auto}
+#finish input,#finish select,#finish textarea{margin:5px 0 12px;font:15px Arial}
+#finish textarea{display:block;width:100%;border:1px solid #b7c7d7;border-radius:8px;padding:10px;resize:vertical;user-select:text}
+#finish input[type=color]{padding:2px;height:39px;cursor:pointer}
+#finish .pair{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+#finish canvas{width:100%;height:95px;cursor:default;border-radius:10px;margin:10px 0}
+#finish input[type=checkbox]{display:inline;width:auto}
+#finish p{font-size:13px;margin:4px 0 10px}
+#finish #discard{margin-right:auto;color:#9e3b36}
+#tools #designTool{border-bottom:4px solid #d39435}
+</style>
+<dialog id="finish"><form id="finishForm">
+<h2>Room design</h2><p id="sizeInfo"></p>
+<label>Area name<input id="areaName" required maxlength="40" placeholder="Auditorium"></label>
+<div class="pair"><label>Wall paint<input type="color" id="wall"></label>
+<label>Floor color<input type="color" id="base"></label>
+<label>Floor pattern<select id="pattern"><option>Marble</option><option>Tile</option><option>Checkerboard</option><option>Wood</option><option>Carpet</option><option>Terrazzo</option><option>Solid</option></select></label>
+<label>Accent color<input type="color" id="accent"></label></div>
+<label><input type="checkbox" id="stripe"> Add an accent stripe to the walls</label>
+<canvas id="swatch" width="480" height="100"></canvas>
+<label id="chairBox" hidden>Seat upholstery<input type="color" id="chairColor"></label><label>Details for the next build<textarea id="notes" rows="4" maxlength="5000" placeholder="Where is the stage? Describe curtains, seating, aisles, lighting, ceiling and anything else you want me to add."></textarea></label>
+<p>Colors and patterns appear in the walkthrough. Notes travel with JSON and HTML saves for the next build.</p>
+<div class="bar"><button type="button" id="discard">Remove style</button><button type="button" id="dismiss">Cancel</button><button class="primary">Apply design</button></div>
+</form></dialog>
+<dialog id="names"><form id="rename"><h2 id="titleName">Label</h2>
+<input id="nameField" aria-label="Name" maxlength="40" autocomplete="off" placeholder="Enter a name" required>
+<div class="bar"><button type="button" id="removeName">Remove</button><button type="button" id="cancelName">Cancel</button><button class="primary">Apply</button></div></form></dialog>
+<dialog id="library"><h2>Save both floors</h2>
+<input id="projectName" aria-label="Design name" maxlength="60" placeholder="Design name" value="MHS-Walk">
+<div class="bar"><button id="portable" class="primary">Download HTML</button><button id="local">Save here</button></div>
+<p>Download HTML to reopen your editable map on any computer. Browser saves are tied to this file and may disappear in temporary previews.</p>
+<select id="savedList" aria-label="Saved designs"></select>
+<div class="bar"><button id="restore">Open saved design</button><button id="closeLibrary">Done</button></div><p id="message" role="status"></p></dialog>
+<script src="edit.js"></script><script src="map.js"></script><script src="app.js"></script><script src="bundle.js"></script></html>
